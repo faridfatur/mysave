@@ -1,0 +1,107 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simpanin</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ffffff">
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#f1f3f9;--ink:#12141f;--mut:#6c7188;--acc:#2340c8;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1117;--soft:#1d202b;--ink:#eef0fa;--mut:#9ca1b8;--acc:#93a5ff;--on:#0f1117}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:600px;padding:calc(10px + env(safe-area-inset-top)) 14px 30px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+input,textarea,button{font:inherit;color:inherit;border:0;border-radius:20px;padding:9px 14px;background:var(--soft)}
+input,textarea{width:100%;margin-bottom:8px;border-radius:14px}button{cursor:pointer}.main,[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}.top input{margin:0;border-radius:22px}.chips{overflow-x:auto;white-space:nowrap}.chips button{flex:none}
+article{display:flex;gap:10px;padding:14px 0;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}
+.ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.body{flex:1;min-width:0}.body p{white-space:pre-wrap;margin:6px 0}small,a{color:var(--mut)}.tag{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 8px;font-size:.75rem}
+.pics{display:flex;gap:6px;overflow-x:auto}.pics img{height:170px;max-width:100%;object-fit:cover;border-radius:12px}
+summary{cursor:pointer;float:right;list-style:none;color:var(--mut)}details button{font-size:.8rem}
+#out.grid{columns:2;column-gap:10px}.tile{break-inside:avoid;margin-bottom:10px;position:relative;background:var(--soft);border-radius:14px;overflow:hidden;cursor:pointer}.tile img{width:100%;display:block}.tile p{margin:0;padding:12px 12px 34px}.tile .tag{position:absolute;left:8px;bottom:8px}
+
+/* iPhone */
+:root{color-scheme:light;--bg:#fff;--soft:#f2f2f4;--ink:#111114;--mut:#77777f;--acc:#2340c8;--line:#e6e6ea}
+body{max-width:430px;padding:calc(8px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));font:15px/1.4 -apple-system,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+input,textarea{font-size:16px}
+.top{position:sticky;top:env(safe-area-inset-top);background:var(--bg);padding:6px 0;z-index:2}
+.top input{height:44px;background:#f7f7f8;border:1px solid var(--line)}
+.top button{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:#f7f7f8;border:1px solid var(--line);font-size:20px}
+.chips{margin:0 -16px;padding:2px 16px 10px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.chips button{background:var(--bg);border:1px solid var(--line);padding:6px 16px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+article{margin:0 -16px;padding:12px 16px;gap:12px;border-color:var(--line)}
+.ic{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fafafa}
+.tag{border-radius:6px;font-weight:600;color:#55555c}
+.pics{margin-right:-16px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.pics figure{margin:0;flex:none;position:relative;scroll-snap-align:start}
+.pics img{display:block;height:185px;width:235px;border-radius:12px}
+.pics figure span{position:absolute;top:8px;right:8px;background:#0009;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+.side{display:flex;gap:10px}.side p{flex:1}.side>img{width:72px;height:72px;object-fit:cover;border-radius:12px;margin-top:6px}
+.vid{flex:none;position:relative;width:76px;height:96px;margin-top:6px;border-radius:12px;overflow:hidden;background:#33333a}.vid img{width:100%;height:100%;object-fit:cover}.vid i{position:absolute;inset:0;margin:auto;width:30px;height:30px;border-radius:50%;background:#0009;color:#fff;font:normal 12px/30px system-ui;text-align:center}
+.pics.one{margin-right:0}.pics.one figure{width:100%}.pics.one img{width:100%;height:210px;object-fit:cover}
+#info{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:13px}#info button{background:none;color:var(--acc);padding:8px 0}
+#out.grid{column-gap:8px;padding-top:10px}.tile{margin-bottom:8px;border-radius:12px;background:#f6f6f8;border:1px solid var(--line)}
+.tile p{padding:12px 12px 42px}.tile .tag{background:#fff;border:1px solid var(--line);left:8px;bottom:8px}.tile.photo .tag{background:#000a;color:#fff;border:0}
+.tile i{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:#0009;color:#fff;font:normal 11px/24px system-ui;text-align:center}
+/* glass */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 20%,#8fb4ff55,transparent 35%),radial-gradient(circle at 80% 45%,#ff9fd245,transparent 35%),radial-gradient(circle at 35% 85%,#7ff0d045,transparent 35%);animation:flow 14s ease-in-out infinite alternate}
+@keyframes flow{to{transform:translate(6%,-5%) rotate(12deg) scale(1.1)}}
+.top{background:none}
+.top input,.top button,.chips button,#app .row>button,.main,.tile .tag{background:linear-gradient(160deg,#ffffffb3,#ffffff40);-webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);border:1px solid #ffffffd9;box-shadow:inset 0 1px 1px #fff,inset 0 -2px 6px #8a93b422,0 4px 14px #1b214018}
+.chips{border:0}.chips button[aria-pressed=true],#app .main{background:linear-gradient(160deg,#30313ae6,#0d0e14e6);color:#fff;border-color:#ffffff40}
+.tile.photo .tag{background:#0006;border-color:#ffffff55}
+article,.tile{background:#ffffff99}
+button,.tile,.vid{transition:transform .5s linear(0,.6 15%,1.12 30%,1.03 40%,.96 52%,1.01 72%,1)}
+button:active,.vid:active{transform:scale(.88);transition-duration:.1s}.tile:active{transform:scale(.95);transition-duration:.1s}
+.in article,.in .tile{animation:pop .55s cubic-bezier(.2,1.3,.4,1) backwards;animation-delay:calc(var(--i)*45ms)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.95)}}
+@media(prefers-reduced-motion:reduce){*,body::before{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="app"></main>
+<nav hidden><button data-v="home">Simpanan</button><button data-v="add">Tambah</button><button data-v="lists">List</button></nav>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
+let posts=load('posts'),lists=load('lists'),view='home',q='',list=null,grid=false,draft={},topic='';
+const save=()=>{try{localStorage.setItem('posts',JSON.stringify(posts));localStorage.setItem('lists',JSON.stringify(lists));return true}catch{alert('Gagal menyimpan: penyimpanan browser penuh atau diblokir.');return false}};
+const TOPICS={Kuliner:'makan kuliner resep kopi cafe kafe resto warung masak',Properti:'kos kontrakan rumah apartemen sewa kpr',Karier:'karier kerja loker lowongan interview cv gaji',Produk:'produk startup ux fitur desain aplikasi',Wisata:'wisata liburan hotel pantai tiket trip',Keuangan:'uang investasi saham tabungan pajak'};
+const topics=t=>{const w=t.toLowerCase().split(/[^a-z0-9]+/);return Object.keys(TOPICS).filter(k=>TOPICS[k].split(' ').some(x=>w.includes(x)))};
+const platform=u=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch{}const m={'x.com':'X','twitter.com':'X','threads.net':'Threads','threads.com':'Threads','instagram.com':'Instagram','tiktok.com':'TikTok','vt.tiktok.com':'TikTok','linkedin.com':'LinkedIn'};return m[h]||h||'Catatan'};
+const hay=p=>[p.text,p.author,p.url,p.platform,...p.topics.map(t=>'#'+t)].join(' ').toLowerCase();
+const match=(p,s)=>s.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay(p).includes(w));
+const shown=()=>posts.filter(p=>(!list||match(p,list.rule))&&match(p,q));
+const IC={X:'X',Instagram:'IG',Threads:'@',TikTok:'TT',LinkedIn:'in'};
+const ago=t=>{const m=Math.max(1,(Date.now()-t)/6e4|0);return m<60?m+'m':m<1440?(m/60|0)+'j':(m/1440|0)+'h'};
+const link=p=>/^https?:\/\//i.test(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Buka asli</a>`:'';
+function cards(){const a=shown().filter(p=>!topic||p.topics.includes(topic));$('#out').className=grid?'grid':'';$('#x').hidden=!q;$('#info').innerHTML=q?`<span>${a.length} hasil</span><button id="savelist">Simpan sebagai List</button>`:'';
+$('#out').innerHTML=a.map(p=>{const tag=p.topics[0]?`<span class="tag">${esc(p.topics[0])}</span>`:'',im=p.images||[];
+if(grid){const lab=`<span class="tag"><b>${IC[p.platform]||'#'}</b> ${esc(p.topics[0]||p.platform)}</span>`,badge=p.video?'▶':im.length>1?'❐':'';return `<div class="tile${im[0]?' photo':''}" data-one="${p.id}">${im[0]?`<img src="${esc(p.thumb||im[0])}" alt="">`:`<p>${esc((p.text||p.url).slice(0,140))}</p>`}${badge?`<i>${badge}</i>`:''}${lab}</div>`}
+return `<article><span class="ic">${IC[p.platform]||'#'}</span><div class="body"><details><summary aria-label="Menu">•••</summary><div class="row">${link(p)}<button data-edit="${p.id}">Ubah topik</button><button data-del="${p.id}">Hapus</button></div></details><b>${esc(p.author||p.platform)}</b> <small>${ago(p.id)}</small><br>${tag}${p.video?`<div class="side"><p>${esc(p.text||p.url)}</p><${link(p)?`a href="${esc(p.url)}" target="_blank" rel="noopener"`:'span'} class="vid" aria-label="Video">${im[0]?`<img src="${esc(im[0])}" alt="">`:''}<i>▶</i></${link(p)?'a':'span'}></div>`:`<p>${esc(p.text||p.url)}</p><div class="pics${im.length===1?' one':''}">${im.map((s,i)=>`<figure><img src="${esc(s)}" alt="">${im.length>1?`<span>${i+1}/${im.length}</span>`:''}</figure>`).join('')}</div>`}</div></article>`}).join('')||`<p>${posts.length?'Tidak ada yang cocok. Coba kata lain.':'Belum ada simpanan. Ketuk + untuk menambah.'}</p>`}
+const back='<div class="row"><button data-v="home">Kembali</button></div>';
+function render(){paint();const o=$('#out');if(o){o.classList.add('in');[...o.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,8)));setTimeout(()=>o.classList.remove('in'),1100)}}
+function paint(){
+if(view==='add'){app.innerHTML=back+`<input id="url" type="url" placeholder="Link postingan" value="${esc(draft.url||'')}"><textarea id="text" rows="6" placeholder="Teks atau caption">${esc(draft.text||'')}</textarea><input id="author" placeholder="@username (opsional)"><input id="pic" type="file" accept="image/*" multiple><p><label><input id="isvid" type="checkbox" style="width:auto"> Ini video (foto jadi cover)</label></p><button class="main" id="ok">Simpan</button>`}
+else if(view==='set'){app.innerHTML=back+'<div class="row"><button data-v="lists">List</button><button id="ai">Kirim ke AI</button><button id="bak">Ekspor data</button></div>'}
+else if(view==='lists'){app.innerHTML=back+`<input id="name" placeholder="Nama List"><input id="rule" placeholder="Aturan: #Kuliner kopi"><button class="main" id="mk">Buat List</button>`+lists.map((l,i)=>`<div class="row"><button data-open="${i}">${esc(l.name)}</button><button data-rm="${i}">Hapus</button></div>`).join('')}
+else{const all=[...new Set(posts.flatMap(p=>p.topics))];
+app.innerHTML=`<div class="row top"><input id="q" type="search" placeholder="Search" value="${esc(q)}"><button id="x" data-v="home" aria-label="Tutup pencarian">✕</button><button id="mode" aria-label="Ganti tampilan">${grid?'☰':'▦'}</button><button data-v="add" aria-label="Tambah">+</button><button data-v="set" aria-label="Pengaturan">⚙</button></div>${list?`<div class="row"><b>${esc(list.name)}</b><button data-v="home">Tutup</button></div>`:''}<div class="row chips">${['',...all].map(t=>`<button data-topic="${esc(t)}" aria-pressed="${t===topic}">${esc(t||'All')}</button>`).join('')}</div><div id="info"></div><div id="out"></div>`;cards()}}
+const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
+async function send(name,body){const f=new File([body],name,{type:'text/plain'});if(navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click()}
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;cards()}});
+document.addEventListener('click',async e=>{const one=e.target.closest('[data-one]');if(one){const p=posts.find(p=>p.id==one.dataset.one);grid=false;topic='';q=p.text||p.url;return render()}
+const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.topic!==undefined)topic=d.topic;
+else if(d.v){view=d.v;list=null;q='';draft={}}
+else if(b.id==='ok'){const url=$('#url').value.trim(),text=$('#text').value.trim();if(!url&&!text)return alert('Isi link atau teks dulu.');if(url&&posts.some(p=>p.url===url))return alert('Link ini sudah tersimpan.');let images=[];try{images=await Promise.all([...$('#pic').files].slice(0,4).map(shrink))}catch{return alert('Foto tidak bisa dibaca.')}posts.unshift({images,video:$('#isvid').checked||/tiktok\.com|\/reel\//.test(url),id:Date.now(),url,text,author:$('#author').value.trim(),platform:platform(url),topics:topics(text+' '+url)});if(!save())return posts.shift();view='home';draft={}}
+else if(b.id==='mk'){const name=$('#name').value.trim(),rule=$('#rule').value.trim();if(!name||!rule)return alert('Isi nama dan aturan.');lists.push({name,rule});save()}
+else if(d.open){list=lists[d.open];view='home';q=''}
+else if(d.rm){if(!confirm('Hapus List ini?'))return;lists.splice(d.rm,1);save()}
+else if(d.del){if(!confirm('Hapus simpanan ini?'))return;posts=posts.filter(p=>p.id!=d.del);save()}
+else if(d.edit){const p=posts.find(p=>p.id==d.edit),t=prompt('Topik, pisahkan dengan koma',p.topics.join(', '));if(t===null)return;p.topics=t.split(',').map(x=>x.replace('#','').trim()).filter(Boolean);save()}
+else if(b.id==='savelist'){lists.push({name:q,rule:q});if(save())alert('List dibuat.');else lists.pop()}
+else if(b.id==='mode')grid=!grid;
+else if(b.id==='ai')return send('simpanan.txt',shown().map(p=>[p.platform,p.author,p.text,p.url].filter(Boolean).join('\n')).join('\n\n---\n\n'));
+else if(b.id==='bak')return send('simpanin-backup.txt',JSON.stringify({posts,lists}));
+render()});
+const s=new URLSearchParams(location.search),shared=[s.get('url'),s.get('text'),s.get('title')].filter(Boolean).join('\n');
+if(shared){const url=shared.match(/https?:\/\/\S+/)?.[0]||'';draft={url,text:shared.replace(url,'').trim()};view='add';history.replaceState(null,'',location.pathname)}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script><script src="sync.js"></script></body></html>
