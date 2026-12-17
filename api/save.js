@@ -4,8 +4,11 @@ export default async function handler(req,res){
   if(req.method!=='POST'||!authed(req))return res.status(401).json({message:'Kunci salah'});
   try{
     const url=await clean(req.body?.url);
-    const {data:old}=await db.from('posts').select('id').eq('url',url).maybeSingle();
-    if(old)return res.json({message:'Sudah tersimpan'});
+    const {data:old}=await db.from('posts').select('id,body').eq('url',url).maybeSingle();
+    if(old){
+      // sudah ada tapi tanpa caption: ambil ulang
+      if(!old.body){const {body}=await extract(url);if(body){await db.from('posts').update({body}).eq('id',old.id);return res.json({message:'Caption dilengkapi'})}}
+      return res.json({message:'Sudah tersimpan'})}
     const {media,...post}=await extract(url),images=[];
     for(const src of media){try{
       const buf=Buffer.from(await (await fetch(src,{signal:AbortSignal.timeout(8000)})).arrayBuffer());
@@ -16,7 +19,8 @@ export default async function handler(req,res){
       }
       images.push(path);
     }catch(e){console.error(e)}}
-    const {error}=await db.from('posts').insert({...post,url,images});if(error)throw error;
+    const {text,author,fav,topics}=req.body;
+    const {error}=await db.from('posts').insert({...post,body:post.body||text||'',author:post.author||author||'',fav:!!fav,topics:Array.isArray(topics)?topics:[],url,images});if(error)throw error;
     res.json({message:images.length<media.length?'Tersimpan, tapi ada gambar gagal':'Tersimpan'});
   }catch(e){res.status(400).json({message:e.message})}
 }

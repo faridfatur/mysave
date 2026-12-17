@@ -164,6 +164,10 @@ summary::-webkit-details-marker{display:none}
 article .fv{display:inline-block;margin-left:6px;color:#f5b301;vertical-align:-2px}
 :root.dark article .fv{color:#ffc933}
 article .fv svg{width:14px;height:14px;display:block}
+.vph{position:absolute;left:8px;top:8px;width:18px;height:18px;color:#fffb;font-size:12px}.vph .lg{width:18px;height:18px}
+.pl{position:fixed;inset:0;z-index:9;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));animation:fadein .2s ease-out}
+.pl iframe{width:min(100%,400px);flex:1;max-height:780px;border:0;border-radius:14px;background:#fff}
+.pl .pb{display:flex;gap:10px;width:min(100%,400px);justify-content:space-between;align-items:center}.pl .pb>*{flex:none;height:40px;border-radius:20px;padding:0 16px;display:grid;place-items:center;background:#ffffff26;color:#fff;text-decoration:none;font-size:14px}.pl .pb [data-pl]{width:40px;padding:0}.pl .pb svg{width:20px;height:20px}
 .tile .fv{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:#0009;display:grid;place-items:center;color:#ffc933}
 .tile .fv svg{width:13px;height:13px;display:block}
 #app #sug{position:absolute;left:0;right:0;top:100%;z-index:7}
@@ -225,6 +229,10 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .vnav{position:absolute;top:50%;z-index:2;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(255,255,255,.14);display:none;place-items:center;font-size:28px;line-height:1;cursor:pointer;transition:opacity .25s}
 .vnav.l{left:14px}.vnav.r{right:14px}
 @media(hover:hover){.vnav{display:grid}}
+/* tap cepat tidak zoom halaman (pinch tetap bisa) */
+html,body{touch-action:manipulation}
+/* thumbnail video lebih besar */
+.vid{width:132px;height:176px;border-radius:14px}.vid i{width:46px;height:46px;font:normal 17px/46px system-ui}.side{gap:12px}
 </style></head><body>
 <main id="app"></main>
 
@@ -291,6 +299,21 @@ tr.addEventListener('pointerup',end);tr.addEventListener('pointercancel',()=>{mo
 el.addEventListener('click',e=>{const d=e.target.closest('[data-vw]');if(d){vwAct(d.dataset.vw);return}if(e.target.closest('a'))return;if(vw.moved){vw.moved=false;return}const now=Date.now();if(now-lastTap<300){clearTimeout(tapT);lastTap=0;vwZoom(e)}else{lastTap=now;tapT=setTimeout(()=>el.classList.toggle('nochrome'),280)}});
 requestAnimationFrame(()=>{el.classList.add('on');flipIn(vwImg(),th)})};
 document.addEventListener('click',e=>{if(vw)return;const fig=e.target.closest('.pics figure'),img=fig&&fig.querySelector('img');if(!img)return;const art=img.closest('article'),del=art&&art.querySelector('[data-del]'),p=del&&posts.find(p=>p.id==del.dataset.del);if(!p)return;openVw(p,[...art.querySelectorAll('.pics img')].indexOf(img),img,art)});
+const embed=p=>{const u=p.url||'';let m;
+if(m=u.match(/tiktok\.com\/(?:@[^/]+\/)?video\/(\d+)/))return 'https://www.tiktok.com/embed/v2/'+m[1];
+if(m=u.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/))return `https://www.instagram.com/${m[1]==='p'?'p':'reel'}/${m[2]}/embed`;
+if(m=u.match(/(?:x|twitter)\.com\/.*status\/(\d+)/))return 'https://platform.twitter.com/embed/Tweet.html?dnt=true&id='+m[1];
+if(m=u.match(/threads\.(?:net|com)\/(@[\w.]+)\/post\/([\w-]+)/))return `https://www.threads.com/${m[1]}/post/${m[2]}/embed`;
+return''};
+const closePl=()=>{const el=$('.pl');if(el){el.remove();document.body.style.overflow=''}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-play],[data-pl]');if(!t)return;
+if(t.dataset.pl!==undefined){closePl();return}
+const p=posts.find(p=>p.id==t.dataset.play);if(!p)return;const src=embed(p);
+if(!src){if(/^https?:/.test(p.url||''))open(p.url,'_blank','noopener');return}
+const el=document.createElement('div');el.className='pl';
+el.innerHTML=`<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe><div class="pb"><a href="${esc(p.url)}" target="_blank" rel="noopener">Buka asli</a><div role="button" data-pl aria-label="Tutup">${IX}</div></div>`;
+el.addEventListener('click',ev=>{if(ev.target===el)closePl()});document.body.append(el);document.body.style.overflow='hidden'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePl()});
 document.addEventListener('keydown',e=>{if(!vw)return;if(e.key==='Escape')closeVw();else if(e.key==='ArrowLeft')vwGo(vw.i-1);else if(e.key==='ArrowRight')vwGo(vw.i+1)});
 const topicSheet=()=>{const p=posts.find(p=>p.id==tedit.id);if(!p)return'';const st=tedit.shown?' still':'';tedit.shown=true;const all=[...new Set([...Object.keys(TOPICS),...posts.flatMap(x=>x.topics),...tedit.sel,...tedit.extra])];
 return `<div class="shade" id="shade"><section class="sheet${st}" aria-label="Ubah topik"><header><h1>Ubah topik</h1><button data-act="tclose" aria-label="Tutup">${IX}</button></header><div class="tchips">${all.map(t=>`<button data-tt="${esc(t)}" aria-pressed="${tedit.sel.includes(t)}">${esc(t)}</button>`).join('')}</div><h2>Topik baru</h2><div class="line"><input id="ntopic" placeholder="Nama topik" value="${esc(tedit.draft)}" autocomplete="off"><button class="del" data-act="tadd" aria-label="Tambah topik">${IP}</button></div><button class="wide main" data-act="tsave">Selesai</button></section></div>`};
@@ -316,17 +339,17 @@ document.addEventListener('click',e=>{if(e.target.id==='shade'){pop='';tedit=nul
 function cards(){const a=order(shown().filter(p=>!topic||p.topics.includes(topic)).filter(keep));$('#out').className=grid?'grid':'';$('#x').hidden=!q;$('#info').innerHTML=q?`<span>${a.length} hasil</span><button id="savelist">Simpan sebagai List</button>`:'';
 $('#out').innerHTML=a.map(p=>{const tag=p.topics[0]?`<span class="tag">${esc(p.topics[0])}</span>`:'',im=p.images||[];
 if(grid){const lab=`<span class="tag"><b>${IC[p.platform]||'#'}</b> ${esc(p.topics[0]||p.platform)}</span>`,badge=p.video?'▶':im.length>1?'❐':'';return `<div class="tile${im[0]?' photo':''}" data-one="${p.id}">${im[0]?`<img src="${esc(p.thumb||im[0])}" alt="">`:`<p>${esc((p.text||p.url).slice(0,140))}</p>`}${p.fav?`<span class="fv">${FV}</span>`:''}${badge?`<i>${badge}</i>`:''}${lab}</div>`}
-return `<article><span class="ic">${IC[p.platform]||'#'}</span><div class="body"><details><summary aria-label="Menu">•••</summary><div class="pop"><div class="g"><button class="opt" data-fav="${p.id}"><b class="ck"></b><span>${p.fav?'Hapus dari favorit':'Favoritkan'}</span><i>${IK.star}</i></button>${link(p)}<button class="opt" data-edit="${p.id}"><b class="ck"></b><span>Ubah topik</span><i>${IK.tag}</i></button></div><div class="g"><button class="opt dng" data-del="${p.id}"><b class="ck"></b><span>Hapus</span><i>${IK.del}</i></button></div></div></details><b>${esc(p.author||p.platform)}</b> <small>${ago(p.id)}</small>${p.fav?`<span class="fv" aria-label="Favorit">${FV}</span>`:''}<br>${tag}${p.video?`<div class="side"><p>${esc(p.text||p.url)}</p><${link(p)?`a href="${esc(p.url)}" target="_blank" rel="noopener"`:'span'} class="vid" aria-label="Video">${im[0]?`<img src="${esc(im[0])}" alt="">`:''}<i>▶</i></${link(p)?'a':'span'}></div>`:`<p>${esc(p.text||p.url)}</p><div class="pics${im.length===1?' one':''}">${im.map((s,i)=>`<figure><img src="${esc(s)}" alt="">${im.length>1?`<span>${i+1}/${im.length}</span>`:''}</figure>`).join('')}</div>`}</div></article>`}).join('')||`<p>${posts.length?'Tidak ada yang cocok. Coba kata lain.':'Belum ada simpanan. Ketuk + untuk menambah.'}</p>`}
+return `<article><span class="ic">${IC[p.platform]||'#'}</span><div class="body"><details><summary aria-label="Menu">•••</summary><div class="pop"><div class="g"><button class="opt" data-fav="${p.id}"><b class="ck"></b><span>${p.fav?'Hapus dari favorit':'Favoritkan'}</span><i>${IK.star}</i></button>${link(p)}<button class="opt" data-edit="${p.id}"><b class="ck"></b><span>Ubah topik</span><i>${IK.tag}</i></button></div><div class="g"><button class="opt dng" data-del="${p.id}"><b class="ck"></b><span>Hapus</span><i>${IK.del}</i></button></div></div></details><b>${esc(p.author||p.platform)}</b> <small>${ago(p.id)}</small>${p.fav?`<span class="fv" aria-label="Favorit">${FV}</span>`:''}<br>${tag}${p.video?`<div class="side"><p>${esc(p.text||p.url)}</p><div class="vid" role="button" aria-label="Putar video" data-play="${p.id}">${im[0]?`<img src="${esc(p.thumb||im[0])}" alt="">`:`<b class="vph">${IC[p.platform]||'#'}</b>`}<i>▶</i></div></div>`:`<p>${esc(p.text||p.url)}</p><div class="pics${im.length===1?' one':''}">${im.map((s,i)=>`<figure><img src="${esc(s)}" alt="">${im.length>1?`<span>${i+1}/${im.length}</span>`:''}</figure>`).join('')}</div>`}</div></article>`}).join('')||`<p>${posts.length?'Tidak ada yang cocok. Coba kata lain.':'Belum ada simpanan. Ketuk + untuk menambah.'}</p>`}
 const back='<div class="row"><button data-v="home">Kembali</button></div>';
 let animated=false;function render(){paint();const o=$('#out');if(o&&!animated){animated=true;o.classList.add('in');[...o.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,8)));setTimeout(()=>o.classList.remove('in'),1100)}}
 function paint(){
 if(view==='set'){const row=(id,t,s,a='')=>`<button class="item" ${a||`id="${id}"`}><span><b>${t}</b><small>${s}</small></span><em>›</em></button>`;app.innerHTML=head('Pengaturan',true)+`<button class="item" id="dark" aria-pressed="false"><span><b>Mode gelap</b></span><em>${isDark()?'Aktif':'Mati'}</em></button>`+row('ai','Kirim ke AI','Bagikan teks dan link simpanan sebagai file')+row('bak','Ekspor data','Cadangkan semua simpanan dan List')+'<small>Ikon sosmed dari Flaticon</small>'}
 else if(view==='lists'){app.innerHTML=head('List',true)+(lists.map((l,i)=>`<div class="line"><button class="item" data-open="${i}"><span><b>${esc(l.name)}</b><small>${esc(l.rule)}</small></span><em>${posts.filter(p=>match(p,l.rule)).length}</em></button><button class="del" data-rm="${i}" aria-label="Hapus List">${IX}</button></div>`).join('')||'<p>Belum ada List. Buat satu di bawah.</p>')+`<h2>List baru</h2><label>Nama<input id="name" placeholder="Ngopi"></label><label>Aturan<input id="rule" placeholder="#Kuliner kopi"></label><button class="main wide" id="mk">Buat List</button>`}
 else{const all=[...new Set(posts.flatMap(p=>p.topics))];
-app.innerHTML=`<div class="row top"><button id="menu" aria-label="Menu">${sv('<path d="M4 9h16M4 15h10"/>')}</button><input id="q" type="search" placeholder="Search" value="${esc(q)}"><button id="x" data-v="home" aria-label="Tutup pencarian">${IX}</button><button id="mode" aria-label="Ganti tampilan">${grid?IL:IG}</button><div id="sug"></div></div>${list?`<div class="row"><b>${esc(list.name)}</b><button data-v="home">Tutup</button></div>`:''}<div class="bar"><button class="ctl${sortBy!=='new'?' on':''}" id="sortb" aria-label="Urutkan">${IS2}</button><button class="ctl${filt.plat||filt.kind||filt.fav?' on':''}" id="filtb" aria-label="Filter">${IF}</button>${pop&&view==='home'?popup():''}<div class="row chips">${['',...all].map(t=>`<button data-topic="${esc(t)}" aria-pressed="${t===topic}">${esc(t||'All')}</button>`).join('')}</div></div><div id="info"></div><div id="out"></div>`;cards();if(drawer)app.insertAdjacentHTML('beforeend',side());if(tedit)app.insertAdjacentHTML('beforeend',topicSheet());if(view==='add')app.insertAdjacentHTML('beforeend',sheet())}
+app.innerHTML=`<div class="row top"><button id="menu" aria-label="Menu">${sv('<path d="M4 9h16M4 15h10"/>')}</button><input id="q" type="search" placeholder="Search" value="${esc(q)}"><button id="x" data-v="home" aria-label="Tutup pencarian">${IX}</button><button id="mode" ${grid?'data-reels aria-label="Layar penuh"':'aria-label="Tampilan grid"'}>${grid?`${sv('<path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>')}`:IG}</button><div id="sug"></div></div>${list?`<div class="row"><b>${esc(list.name)}</b><button data-v="home">Tutup</button></div>`:''}<div class="bar"><button class="ctl${sortBy!=='new'?' on':''}" id="sortb" aria-label="Urutkan">${IS2}</button><button class="ctl${filt.plat||filt.kind||filt.fav?' on':''}" id="filtb" aria-label="Filter">${IF}</button>${pop&&view==='home'?popup():''}<div class="row chips">${['',...all].map(t=>`<button data-topic="${esc(t)}" aria-pressed="${t===topic}">${esc(t||'All')}</button>`).join('')}</div></div><div id="info"></div><div id="out"></div>`;cards();if(drawer)app.insertAdjacentHTML('beforeend',side());if(tedit)app.insertAdjacentHTML('beforeend',topicSheet());if(view==='add')app.insertAdjacentHTML('beforeend',sheet())}
 document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view))}
 const head=(t,x)=>`<header><h1>${t}</h1>${x?`<button data-v="home" aria-label="Tutup">${IX}</button>`:''}</header>`;
-const side=()=>`<button id="shut" aria-label="Tutup menu"></button><aside><h1>Menu</h1><div class="tabs"><button data-go="fav" aria-pressed="${!!filt.fav}">${IK.heart}Favorit</button><button data-go="all" aria-pressed="${!filt.fav&&!filt.plat}">${IK.mark}MySaved</button></div><h2>Platform</h2><div class="grp">${['X','Instagram','TikTok','Threads'].map(n=>`<button data-go="${n}" aria-pressed="${filt.plat===n}"><span>${n} <small>${posts.filter(p=>p.platform===n).length}</small></span>${IC[n]}</button>`).join('')}</div><div class="grp gap"><button data-v="add">Tambah ${IP}</button><button data-v="lists">List ${IL}</button><button data-v="set">Pengaturan ${IS}</button></div></aside>`;
+const side=()=>`<button id="shut" aria-label="Tutup menu"></button><aside><h1>Menu</h1><div class="tabs"><button data-go="fav" aria-pressed="${!!filt.fav}">${IK.heart}Favorit</button><button data-go="all" aria-pressed="${!filt.fav&&!filt.plat}">${IK.mark}MySaved</button></div><h2>Platform</h2><div class="grp">${['X','Instagram','TikTok','Threads'].map(n=>`<button data-go="${n}" aria-pressed="${filt.plat===n}"><span>${n} <small>${posts.filter(p=>p.platform===n).length}</small></span>${IC[n]}</button>`).join('')}</div><div class="grp gap"><button data-reels>Layar penuh ${IG}</button><button data-v="add">Tambah ${IP}</button><button data-v="lists">List ${IL}</button><button data-v="set">Pengaturan ${IS}</button></div></aside>`;
 const paintBar=()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=document.documentElement.classList.contains('dark')?'#101012':'#ffffff'};
 const isDark=()=>document.documentElement.classList.contains('dark'),setDark=v=>{document.documentElement.classList.toggle('dark',v);paintBar();try{localStorage.setItem('dark',v?'1':'')}catch{}};
 try{if(localStorage.getItem('dark'))document.documentElement.classList.add('dark')}catch{}
@@ -361,12 +384,22 @@ else if(d.act==='tadd'&&tedit)addTopic();
 else if(d.act==='tsave'&&tedit){const p=posts.find(p=>p.id==tedit.id);if(p){p.topics=[...tedit.sel];save()}tedit=null}
 else if(d.act==='tclose')tedit=null;
 else if(b.id==='savelist'){lists.push({name:q,rule:q});if(save())alert('List dibuat.');else lists.pop()}
-else if(b.id==='mode')grid=!grid;
+else if(b.id==='mode')grid=true;
 else if(b.id==='ai')return send('simpanan.txt',shown().map(p=>[p.platform,p.author,p.text,p.url].filter(Boolean).join('\n')).join('\n\n---\n\n'));
 else if(b.id==='bak')return send('simpanin-backup.txt',JSON.stringify({posts,lists}));
 render()});
+// Geser kanan = buka menu samping, geser kiri (saat terbuka) = tutup
+(()=>{let t=null;
+const hScroll=el=>{for(;el&&el!==document.body;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+1)return true}return false};
+document.addEventListener('touchstart',e=>{const c=e.touches[0];t=e.touches.length===1?{x:c.clientX,y:c.clientY,t:Date.now(),el:e.target}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!t)return;const c=e.changedTouches[0],dx=c.clientX-t.x,dy=c.clientY-t.y,s=t;t=null;
+if(Date.now()-s.t>700||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5)return;
+if(vw||$('.pl')||($('#rl')&&!drawer)||tedit||document.querySelector('.shade'))return;
+if(drawer){if(dx<0)$('#shut')?.click();return}
+if(dx>0&&$('#menu')&&!s.el.closest('input,textarea,.pop')&&!hScroll(s.el))$('#menu').click()},{passive:true});
+document.addEventListener('touchcancel',()=>{t=null},{passive:true})})();
 const s=new URLSearchParams(location.search),shared=[s.get('url'),s.get('text'),s.get('title')].filter(Boolean).join('\n');
 if(shared){const url=shared.match(/https?:\/\/\S+/)?.[0]||'';draft={url,text:shared.replace(url,'').trim()};view='add';history.replaceState(null,'',location.pathname)}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-</script><script src="sync.js"></script></body></html>
+</script><script src="sync.js"></script><script src="reels.js"></script></body></html>

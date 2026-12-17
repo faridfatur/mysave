@@ -2,7 +2,7 @@ import {db,bucket,authed,thumb,extract} from './_lib.js';
 // Tandatangani gambar & thumbnail untuk sekumpulan baris -> {id:{images,thumb}}
 async function sign(rows){
   const paths=rows.flatMap(p=>p.images.flatMap(i=>[i,thumb(i)]));
-  const signed=paths.length?(await bucket.createSignedUrls(paths,604800)).data:[];
+  const signed=paths.length?(await bucket.createSignedUrls(paths,2592000)).data:[];
   const map=Object.fromEntries(signed.map(s=>[s.path,s.signedUrl]));
   return Object.fromEntries(rows.map(p=>[p.id,{images:p.images.map(i=>map[i]),thumb:map[thumb(p.images[0]||'')]}]));
 }
