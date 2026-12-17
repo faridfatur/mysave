@@ -8,6 +8,14 @@ export async function clean(input){
   let u=new URL(String(input).match(/https:\/\/\S+/)?.[0]);
   if(/^v[tm]\.tiktok\.com$/.test(u.hostname)||(/(^|\.)tiktok\.com$/.test(u.hostname)&&u.pathname.startsWith('/t/')))u=new URL((await fetch(u,{signal:AbortSignal.timeout(8000)})).url);
   const host=u.hostname.replace(/^(www|mobile)\./,'');
+  // Link share Threads (/share/xxx): cari dulu alamat post aslinya, dari redirect atau meta og:url
+  if(['threads.net','threads.com'].includes(host)&&u.pathname.startsWith('/share/')){
+    const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)','accept-language':'en'}});
+    const post=/\/@[\w.]+\/post\/[\w-]+/;
+    const found=r.url.match(post)?.[0]||(r.ok?og(await r.text())['og:url']?.match(post)?.[0]:'');
+    if(!found)throw new Error('Link share Threads tidak bisa dibuka ('+r.status+'), pakai link post lengkap');
+    return 'https://www.threads.com'+found;
+  }
   if(['x.com','twitter.com'].includes(host)){const id=u.pathname.match(/status\/(\d+)/)?.[1];if(id)return `https://x.com/i/status/${id}`}
   if(host==='tiktok.com'&&/\/(video|photo)\/\d+/.test(u.pathname))return 'https://www.tiktok.com'+u.pathname;
   if(host==='instagram.com'){const m=u.pathname.match(/\/(p|reel|reels|tv)\/([\w-]+)/);if(m)return `https://www.instagram.com/${m[1]==='p'?'p':'reel'}/${m[2]}/`}
