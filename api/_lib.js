@@ -45,7 +45,8 @@ export function threadsMedia(html){
   return[...out.values()].slice(0,10)}
 async function threadsEmbed(url){
   const r=await fetch(url.replace(/\/$/,'')+'/embed',{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15','accept-language':'en'}});
-  return r.ok?threadsMedia(await r.text()):[]}
+  const html=r.ok?await r.text():'';
+  return{media:threadsMedia(html),video:/<video\b/i.test(html)}}
 // Carousel IG: halaman /embed/captioned/ kadang menyertakan seluruh slide (edge_sidecar_to_children) tanpa login
 const unesc=u=>u.replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/\\/g,'');
 export function igSlides(html){
@@ -82,7 +83,7 @@ export async function extract(url){
     // Tanpa teks dan gambar = kemungkinan halaman login/diblokir, bukan bukti post terhapus (jangan set gone)
     if(!x.body&&!x.media.length)throw new Error('Isi post tidak bisa dibaca (privat atau diblokir)');
     if(x.platform==='Instagram'&&url.includes('/p/')){try{const all=await igCarousel(url);if(all.length>1)x.media=all}catch{}}
-    if(x.platform==='Threads'){try{const all=await threadsEmbed(url);if(all.length)x.media=all}catch(e){console.error('embed Threads',url,e.message)}}
+    if(x.platform==='Threads'){try{const e=await threadsEmbed(url);if(e.media.length)x.media=e.media;if(e.video)x.is_video=true}catch(e){console.error('embed Threads',url,e.message)}}
     return x}
   if(url.includes('tiktok.com')){
     // Foto/carousel: oEmbed cuma kasih satu thumbnail (atau gagal), jadi baca data halaman. Video: oEmbed dulu, halaman sebagai cadangan.
