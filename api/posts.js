@@ -17,7 +17,7 @@ export default async function handler(req,res){
     return res.json(await sign(data));}
   if(req.method==='DELETE'){const {data}=await db.from('posts').delete().eq('id',id).select('images').single();
     if(data?.images.length)await bucket.remove(data.images.flatMap(p=>[p,thumb(p)]));return res.json({})}
-  if(req.method==='PATCH'){await db.from('posts').update({topics:req.body.topics}).eq('id',id);return res.json({})}
+  if(req.method==='PATCH'){const b=req.body||{},u={};if(Array.isArray(b.topics))u.topics=b.topics;if(typeof b.fav==='boolean')u.fav=b.fav;if(Object.keys(u).length){const {error}=await db.from('posts').update(u).eq('id',id);if(error)return res.status(500).json({message:error.message})}return res.json({})}
   // Semua baris (teks ringan), dibaca per 1000 karena batas default Supabase
   const rows=[];
   for(let from=0;;from+=1000){

@@ -1,4 +1,4 @@
-const C='simpanin-v8',I='simpanin-img',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='simpanin-v9',I='simpanin-img',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==I).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 // Gambar Supabase: cache-first, kuncinya path file (tanpa token), jadi tetap cocok walau URL bertanda tangan berganti/kedaluwarsa
