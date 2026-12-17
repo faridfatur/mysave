@@ -35,6 +35,17 @@ export function parseIG(url,m){
 export function parseThreads(url,m){
   const author=url.match(/@([\w.]+)/)?.[1]||m['og:title']?.match(/\(@([\w.]+)\)/)?.[1]||'';
   return{platform:'Threads',author:author?'@'+author:'',body:m['og:description']||'',is_video:!!m['og:video']||/video/.test(m['og:type']||''),media:m['og:image']?[m['og:image']]:[]}}
+// Threads: og:image sering berupa kartu screenshot. Foto asli diambil dari halaman /embed.
+// Di CDN Meta, kode "-15" = media post, "-19" = foto profil (dilewati).
+export function threadsMedia(html){
+  const out=new Map();
+  for(const m of html.matchAll(/<(?:img|video)\b[^>]*?\s(?:src|poster)=["']([^"']+)["']/gi)){
+    const u=dec(m[1]);
+    if(/^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//.test(u)&&/\/t\d+\.[\d-]+-15\//.test(u))out.set(u.split('?')[0],u)}
+  return[...out.values()].slice(0,10)}
+async function threadsEmbed(url){
+  const r=await fetch(url.replace(/\/$/,'')+'/embed',{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15','accept-language':'en'}});
+  return r.ok?threadsMedia(await r.text()):[]}
 // Carousel IG: halaman /embed/captioned/ kadang menyertakan seluruh slide (edge_sidecar_to_children) tanpa login
 const unesc=u=>u.replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/\\/g,'');
 export function igSlides(html){
@@ -71,6 +82,7 @@ export async function extract(url){
     // Tanpa teks dan gambar = kemungkinan halaman login/diblokir, bukan bukti post terhapus (jangan set gone)
     if(!x.body&&!x.media.length)throw new Error('Isi post tidak bisa dibaca (privat atau diblokir)');
     if(x.platform==='Instagram'&&url.includes('/p/')){try{const all=await igCarousel(url);if(all.length>1)x.media=all}catch{}}
+    if(x.platform==='Threads'){try{const all=await threadsEmbed(url);if(all.length)x.media=all}catch(e){console.error('embed Threads',url,e.message)}}
     return x}
   if(url.includes('tiktok.com')){
     // Foto/carousel: oEmbed cuma kasih satu thumbnail (atau gagal), jadi baca data halaman. Video: oEmbed dulu, halaman sebagai cadangan.
