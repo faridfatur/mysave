@@ -14,7 +14,6 @@ create table if not exists posts (
   checked_at timestamptz default now()
 );
 alter table posts add column if not exists fav boolean not null default false;
-alter table posts add column if not exists price text;
 alter table posts enable row level security;
 
 insert into storage.buckets (id, name, public)
