@@ -34,7 +34,16 @@ function ld(h){for(const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*
   if(p){const o=[].concat(p.offers||[])[0]||{},i=[].concat(p.image||[])[0];return{name:p.name,image:typeof i==='string'?i:i?.url,price:o.price??o.lowPrice,cur:o.priceCurrency,brand:p.brand?.name||(typeof p.brand==='string'?p.brand:''),seller:o.seller?.name}}}catch{}}return{}}
 async function page(u,ua){const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':ua,'accept-language':'id-ID,id;q=0.9,en;q=0.7',accept:'text/html,application/xhtml+xml'}});
   if(r.status===404||r.status===410)throw Object.assign(new Error('Produk tidak ditemukan'),{gone:true});return r.ok?(await r.text()).slice(0,500000):''}
-async function product(url){
+// Teks yang ikut terbagi dari aplikasi (di luar link) sering memuat nama dan harga produk
+export function hintOf(input){
+  let s=String(input||'').replace(/https?:\/\/\S+/g,' ').replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu,' ').replace(/\s+/g,' ').trim();
+  const pm=s.match(/(?:Rp|IDR)\s?\.?\s?(\d[\d.,]*)/i),price=pm?'Rp'+pm[1].replace(/[.,]+$/,''):'';
+  if(pm)s=s.replace(pm[0],' ');
+  s=s.replace(/^[^:]{0,60}(?:check out|lihat|cek|temukan|dapatkan|beli|ini|this)[^:]{0,60}:\s*/i,'')
+     .replace(/\b(di|on|at|via)\s+(TikTok( Shop)?|Shopee|Tokopedia)\b/gi,' ').replace(/^["'“”\s\-–|:]+|["'“”\s\-–|:]+$/g,'').replace(/^(check out|lihat|cek|temukan|dapatkan)( this| produk| item| product| ini)*\s*/i,'').replace(/\s+/g,' ').trim();
+  return{title:s.length>=4&&!generic(s)?s.slice(0,200):'',price};
+}
+async function product(url,hint=''){
   const u=new URL(url),shopee=/shopee\./.test(u.hostname),platform=shopee?'Shopee':'TikTok Shop';
   const slug=shopee?u.pathname.match(/\/([^\/]+)-i\.\d+\.\d+/)?.[1]:u.pathname.match(/\/pdp\/([^\/]+)\/\d+/)?.[1];
   let html='';
@@ -43,13 +52,13 @@ async function product(url){
     if(/<meta[^>]+og:title/i.test(html)||/application\/ld\+json/i.test(html))break;
   }
   const d=ld(html),og=meta(html,'og:title').replace(/\s*[|\-–]\s*(Shopee( Indonesia)?|TikTok( Shop)?|Tokopedia)\s*$/i,'');
-  const title=[d.name,og].map(x=>String(x||'').trim()).find(x=>x&&!generic(x))||(slug?nice(slug):'');
-  const price=rp(d.price||meta(html,'product:price:amount')||meta(html,'og:price:amount'),d.cur||meta(html,'product:price:currency'));
+  const h=hintOf(hint),title=[d.name,og].map(x=>String(x||'').trim()).find(x=>x&&!generic(x))||h.title||(slug?nice(slug):'');
+  const price=rp(d.price||meta(html,'product:price:amount')||meta(html,'og:price:amount'),d.cur||meta(html,'product:price:currency'))||h.price;
   const img=d.image||(!generic(og)?meta(html,'og:image'):'');
   return{platform,author:d.seller||d.brand||'',body:title||('Produk '+platform),...(price?{price}:{}),is_video:false,topics:['Belanja'],media:/^https?:/.test(img||'')?[img]:[],partial:!img&&!price}
 }
-export async function extract(url){
-  if(isShop(url))return product(url);
+export async function extract(url,hint=''){
+  if(isShop(url))return product(url,hint);
   if(url.includes('tiktok.com')){const d=await json('https://www.tiktok.com/oembed?url='+encodeURIComponent(url));
     return{platform:'TikTok',author:'@'+(d.author_unique_id||d.author_name),body:d.title||'',is_video:url.includes('/video/'),media:d.thumbnail_url?[d.thumbnail_url]:[]}}
   const {tweet:t}=await json('https://api.fxtwitter.com/status/'+url.split('/').pop());

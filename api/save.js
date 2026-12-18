@@ -6,7 +6,7 @@ export default async function handler(req,res){
     const url=await clean(req.body?.url);
     const {data:old}=await db.from('posts').select('id').eq('url',url).maybeSingle();
     if(old)return res.json({message:'Sudah tersimpan'});
-    const {media,partial,...post}=await extract(url),images=[];
+    const {media,partial,...post}=await extract(url,[req.body?.text,req.body?.url].filter(Boolean).join(' ')),images=[];
     for(const src of media){try{
       const buf=Buffer.from(await (await fetch(src,{signal:AbortSignal.timeout(8000)})).arrayBuffer());
       const path=crypto.randomUUID()+'.webp';
