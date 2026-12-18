@@ -23,7 +23,7 @@ function canon(u){
   return '';
 }
 export async function clean(input){
-  const raw=String(input).match(/https:\/\/\S+/)?.[0];if(!raw)throw new Error('Link tidak ditemukan');
+  const raw=String(input).match(/https?:\/\/[^\s"'<>]+/)?.[0];if(!raw)throw new Error('Link tidak ditemukan (yang diterima: '+(String(input).replace(/\s+/g,' ').trim().slice(0,70)||'kosong')+')');
   const start=new URL(raw);let u=start,c=canon(u);
   // ikuti redirect satu per satu, berhenti begitu ketemu URL post atau produk, sebelum halaman anti-bot sempat menimpa
   let st=0;

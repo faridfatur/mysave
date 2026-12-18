@@ -3,7 +3,7 @@ import {db,bucket,authed,thumb,clean,extract} from './_lib.js';
 export default async function handler(req,res){
   if(req.method!=='POST'||!authed(req))return res.status(401).json({message:'Kunci salah'});
   try{
-    const url=await clean(req.body?.url);
+    const url=await clean([req.body?.url,req.body?.text].filter(Boolean).join(' '));
     const {data:old}=await db.from('posts').select('id').eq('url',url).maybeSingle();
     if(old)return res.json({message:'Sudah tersimpan'});
     const {media,partial,...post}=await extract(url,[req.body?.text,req.body?.url].filter(Boolean).join(' ')),images=[];
