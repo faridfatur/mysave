@@ -77,6 +77,15 @@ async function ogPage(url){
   if(r.status===404)throw Object.assign(new Error('Post tidak ditemukan'),{gone:true});
   if(!r.ok)throw new Error('Gagal ambil ('+r.status+')');
   return og(await r.text())}
+// Cadangan pihak ketiga (tikwm.com, tidak resmi): semua slide foto + cover video. Gagal = null.
+export async function tiktokAlt(url){
+  try{
+    const r=await fetch('https://www.tikwm.com/api/?url='+encodeURIComponent(url),{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'}});
+    const j=await r.json(),d=j?.data;
+    if(!r.ok||j?.code!==0||!d)throw new Error(j?.msg||('status '+r.status));
+    const imgs=(d.images||[]).filter(u=>/^https:/.test(u)).slice(0,10),cover=d.origin_cover||d.cover;
+    return{platform:'TikTok',author:'@'+(d.author?.unique_id||''),body:d.title||'',is_video:!imgs.length&&!url.includes('/photo/'),media:imgs.length?imgs:[cover].filter(Boolean)}
+  }catch(e){console.error('tikwm gagal',url,e.message);return null}}
 export async function extract(url){
   if(url.includes('instagram.com')||url.includes('threads.')){
     const m=await ogPage(url),x=(url.includes('instagram.com')?parseIG:parseThreads)(url,m);
@@ -87,7 +96,13 @@ export async function extract(url){
     return x}
   if(url.includes('tiktok.com')){
     // Foto/carousel: oEmbed cuma kasih satu thumbnail (atau gagal), jadi baca data halaman. Video: oEmbed dulu, halaman sebagai cadangan.
-    if(url.includes('/photo/'))return tiktokPage(url);
+    if(url.includes('/photo/')){
+      try{return await tiktokPage(url)}catch(e){
+        if(e.gone)throw e;console.error('halaman TikTok foto gagal',url,e.message);
+        const alt=await tiktokAlt(url);if(alt?.media.length)return alt;
+        // Cadangan: oEmbed memberi caption dan satu gambar sampul
+        const d=await json('https://www.tiktok.com/oembed?url='+encodeURIComponent(url));
+        return{platform:'TikTok',author:'@'+(d.author_unique_id||d.author_name),body:d.title||'',is_video:false,media:d.thumbnail_url?[d.thumbnail_url]:[]}}}
     try{const d=await json('https://www.tiktok.com/oembed?url='+encodeURIComponent(url));
       const x={platform:'TikTok',author:'@'+(d.author_unique_id||d.author_name),body:d.title||'',is_video:true,media:d.thumbnail_url?[d.thumbnail_url]:[]};
       // oEmbed kadang tanpa caption: coba ambil dari halaman post
