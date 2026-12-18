@@ -1,1 +1,1 @@
-{"type":"module","dependencies":{"@supabase/supabase-js":"^2","@vercel/functions":"^3","sharp":"^0.33"}}
+{"type":"module","dependencies":{"@supabase/supabase-js":"^2","sharp":"^0.33"}}
