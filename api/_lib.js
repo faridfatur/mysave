@@ -87,7 +87,12 @@ export async function extract(url){
     return x}
   if(url.includes('tiktok.com')){
     // Foto/carousel: oEmbed cuma kasih satu thumbnail (atau gagal), jadi baca data halaman. Video: oEmbed dulu, halaman sebagai cadangan.
-    if(url.includes('/photo/'))return tiktokPage(url);
+    if(url.includes('/photo/')){
+      try{return await tiktokPage(url)}catch(e){
+        if(e.gone)throw e;console.error('halaman TikTok foto gagal',url,e.message);
+        // Cadangan: oEmbed memberi caption dan satu gambar sampul
+        const d=await json('https://www.tiktok.com/oembed?url='+encodeURIComponent(url));
+        return{platform:'TikTok',author:'@'+(d.author_unique_id||d.author_name),body:d.title||'',is_video:false,media:d.thumbnail_url?[d.thumbnail_url]:[]}}}
     try{const d=await json('https://www.tiktok.com/oembed?url='+encodeURIComponent(url));
       const x={platform:'TikTok',author:'@'+(d.author_unique_id||d.author_name),body:d.title||'',is_video:true,media:d.thumbnail_url?[d.thumbnail_url]:[]};
       // oEmbed kadang tanpa caption: coba ambil dari halaman post
