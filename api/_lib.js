@@ -6,10 +6,8 @@ export const thumb=p=>p.replace('.webp','_t.webp');
 async function json(u){const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':'Simpanin/1.0'}});if(!r.ok)throw Object.assign(new Error('Gagal ambil ('+r.status+')'),{gone:r.status===404});return r.json()}
 const UA='Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const SHORT=/^(v[tm]\.(tiktok|tokopedia)\.com|s\.shopee\.[a-z.]+|(id\.)?shp\.ee|shope\.ee)$/;
-export async function clean(input){
-  const raw=String(input).match(/https:\/\/\S+/)?.[0];if(!raw)throw new Error('Link tidak ditemukan');
-  let u=new URL(raw);
-  if(SHORT.test(u.hostname))u=new URL((await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':UA}})).url);
+const FOLLOW=/(^|\.)(shopee\.[a-z.]+|shp\.ee|shope\.ee|tiktok\.com|tokopedia\.(com|link))$/;
+function canon(u){
   const host=u.hostname.replace(/^(www|mobile|m)\./,'');
   if(['x.com','twitter.com'].includes(host)){const id=u.pathname.match(/status\/(\d+)/)?.[1];if(id)return `https://x.com/i/status/${id}`}
   if(host==='tiktok.com'&&/\/(video|photo)\/\d+/.test(u.pathname))return 'https://www.tiktok.com'+u.pathname;
@@ -22,7 +20,20 @@ export async function clean(input){
     const m=u.pathname.match(/^\/(pdp\/[^\/]+\/\d+|view\/product\/\d+)/);
     if(m)return `https://${u.hostname}/${m[1]}`;
   }
-  throw new Error('Baru mendukung link post X, TikTok, dan produk Shopee atau TikTok Shop');
+  return '';
+}
+export async function clean(input){
+  const raw=String(input).match(/https:\/\/\S+/)?.[0];if(!raw)throw new Error('Link tidak ditemukan');
+  const start=new URL(raw);let u=start,c=canon(u);
+  // ikuti redirect satu per satu, berhenti begitu ketemu URL post atau produk, sebelum halaman anti-bot sempat menimpa
+  for(let i=0;i<6&&!c&&FOLLOW.test(u.hostname);i++){
+    const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(6000),headers:{'user-agent':UA}}).catch(()=>null);
+    const loc=r?.headers.get('location');if(!loc)break;
+    u=new URL(loc,u);c=canon(u);
+  }
+  if(!c&&SHORT.test(start.hostname)){try{u=new URL((await fetch(start,{signal:AbortSignal.timeout(8000),headers:{'user-agent':UA}})).url);c=canon(u)}catch{}}
+  if(c)return c;
+  throw new Error('Baru mendukung link post X, TikTok, dan produk Shopee atau TikTok Shop (berhenti di '+u.hostname+u.pathname.slice(0,40)+')');
 }
 const isShop=url=>/shopee\./.test(url)||/(tokopedia|tiktok)\.com\/(pdp|view\/product)\//.test(url);
 const dec=s=>s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(_,e)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}[e.toLowerCase()]??String.fromCodePoint(e[1].toLowerCase()==='x'?parseInt(e.slice(2),16):+e.slice(1))));
@@ -32,7 +43,7 @@ const rp=(n,cur)=>{n=Math.round(Number(n));return n>0?(!cur||cur==='IDR'?'Rp':cu
 const generic=t=>!t||/(Beli dan Jual Online|Jual Beli Online|Belanja Online|Security Verification|Verify|Captcha|Access Denied|Just a moment)/i.test(t)||/^(Shopee|TikTok Shop|Tokopedia)( Indonesia)?$/i.test(t);
 function ld(h){for(const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){try{const j=JSON.parse(m[1]),p=[].concat(j,j['@graph']||[]).flat().find(x=>x&&[].concat(x['@type']).includes('Product'));
   if(p){const o=[].concat(p.offers||[])[0]||{},i=[].concat(p.image||[])[0];return{name:p.name,image:typeof i==='string'?i:i?.url,price:o.price??o.lowPrice,cur:o.priceCurrency,brand:p.brand?.name||(typeof p.brand==='string'?p.brand:''),seller:o.seller?.name}}}catch{}}return{}}
-async function page(u,ua){const r=await fetch(u,{signal:AbortSignal.timeout(8000),headers:{'user-agent':ua,'accept-language':'id-ID,id;q=0.9,en;q=0.7',accept:'text/html,application/xhtml+xml'}});
+async function page(u,ua){const r=await fetch(u,{signal:AbortSignal.timeout(4500),headers:{'user-agent':ua,'accept-language':'id-ID,id;q=0.9,en;q=0.7',accept:'text/html,application/xhtml+xml'}});
   if(r.status===404||r.status===410)throw Object.assign(new Error('Produk tidak ditemukan'),{gone:true});return r.ok?(await r.text()).slice(0,500000):''}
 // Teks yang ikut terbagi dari aplikasi (di luar link) sering memuat nama dan harga produk
 export function hintOf(input){
