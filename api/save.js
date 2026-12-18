@@ -17,6 +17,6 @@ export default async function handler(req,res){
       images.push(path);
     }catch(e){console.error(e)}}
     const {error}=await db.from('posts').insert({...post,url,images});if(error)throw error;
-    res.json({message:images.length<media.length?'Tersimpan, tapi ada gambar gagal':partial?'Tersimpan, detail produk tidak terbaca (hanya nama)':'Tersimpan'});
+    res.json({message:images.length<media.length?'Tersimpan, tapi ada gambar gagal':partial?'Tersimpan, tapi gambar dan harga produk tidak terbaca':'Tersimpan'});
   }catch(e){res.status(400).json({message:e.message})}
 }

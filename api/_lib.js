@@ -26,14 +26,20 @@ export async function clean(input){
   const raw=String(input).match(/https:\/\/\S+/)?.[0];if(!raw)throw new Error('Link tidak ditemukan');
   const start=new URL(raw);let u=start,c=canon(u);
   // ikuti redirect satu per satu, berhenti begitu ketemu URL post atau produk, sebelum halaman anti-bot sempat menimpa
+  let st=0;
   for(let i=0;i<6&&!c&&FOLLOW.test(u.hostname);i++){
-    const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(6000),headers:{'user-agent':UA}}).catch(()=>null);
-    const loc=r?.headers.get('location');if(!loc)break;
-    u=new URL(loc,u);c=canon(u);
+    const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(6000),headers:{'user-agent':UA,'accept-language':'id-ID,id;q=0.9'}}).catch(()=>null);
+    st=r?.status||0;let loc=r?.headers.get('location');
+    // beberapa pendek-link membalas 200 dengan redirect lewat HTML/JS; cari tujuannya di badan halaman
+    if(!loc&&r?.ok){const t=(await r.text().catch(()=>'')).slice(0,200000).replace(/\\u002F|\\\//gi,'/');
+      loc=t.match(/<meta[^>]+refresh[^>]*url=([^"'>\s]+)/i)?.[1]||t.match(/location(?:\.href)?\s*=\s*["']([^"']+)/i)?.[1]||t.match(/location\.replace\(\s*["']([^"']+)/i)?.[1]
+        ||t.match(/https?:\/\/(?:[a-z0-9-]+\.)?shopee\.[a-z.]+\/(?:product\/\d+\/\d+|[^\s"'<>\/?]+-i\.\d+\.\d+)/i)?.[0]}
+    if(!loc)break;
+    try{u=new URL(loc,u)}catch{break}c=canon(u);
   }
   if(!c&&SHORT.test(start.hostname)){try{u=new URL((await fetch(start,{signal:AbortSignal.timeout(8000),headers:{'user-agent':UA}})).url);c=canon(u)}catch{}}
   if(c)return c;
-  throw new Error('Baru mendukung link post X, TikTok, dan produk Shopee atau TikTok Shop (berhenti di '+u.hostname+u.pathname.slice(0,40)+')');
+  throw new Error('Baru mendukung link post X, TikTok, dan produk Shopee atau TikTok Shop (berhenti di '+u.hostname+u.pathname.slice(0,40)+(st?', status '+st:'')+')');
 }
 const isShop=url=>/shopee\./.test(url)||/(tokopedia|tiktok)\.com\/(pdp|view\/product)\//.test(url);
 const dec=s=>s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(_,e)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}[e.toLowerCase()]??String.fromCodePoint(e[1].toLowerCase()==='x'?parseInt(e.slice(2),16):+e.slice(1))));
